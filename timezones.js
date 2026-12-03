@@ -24,6 +24,7 @@ const WHATSAPP_TIMEZONES = [
   { id: 'America/Argentina/Buenos_Aires', name: 'America/Argentina/Buenos_Aires (GMT-3)' },
   { id: 'Atlantic/South_Georgia', name: 'Atlantic/South_Georgia (GMT-2)' },
   { id: 'Atlantic/Azores', name: 'Atlantic/Azores (GMT-1)' },
+  { id: 'UTC', name: 'UTC (GMT+0)' },
   { id: 'Europe/London', name: 'Europe/London (GMT+0)' },
   { id: 'Africa/Casablanca', name: 'Africa/Casablanca (GMT+0)' },
   { id: 'Europe/Paris', name: 'Europe/Paris (GMT+1)' },

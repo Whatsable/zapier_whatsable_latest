@@ -3,10 +3,10 @@ const { getErrorMessage, request } = require('../whatsableApi');
 
 const TRIGGER_SETUP_INFO = `**How to set up this trigger**
 
-1. Select the correct **Credential Type** for your API key.
+1. Keep the default Credential Type.
 2. Click **Test trigger** to load sample fields for mapping (Zapier does not register the webhook on this step).
 3. Set up your action step.
-4. **Turn the Zap ON** — WhatsAble registers the webhook automatically (POST to the Zapier webhook API).
+4. **Turn the Zap ON**. Whatsable registers the webhook, and it appears under Settings → Webhooks.
 5. Send a **real WhatsApp message** to test live data.
 
 Live webhook registration only happens when the Zap is turned ON, not during the editor Test step.`;
@@ -63,6 +63,7 @@ const notifyerIncomingSample = {
     'A flattened, readable version of the conversation history. Used by the AI as quick context without parsing the full last_messages array. Bot (3:20:00 PM): Hi Carlos! I saw you requested info about available properties. Could you tell me a bit about what you are looking for? ; User (3:25:00 PM): [Audio transcription]: Yes so basically we need at least two bedrooms, my wife prefers three, and we really need a garage because we have a big dog. We are hoping to close before September if possible. ; Bot (3:28:00 PM): Great Carlos! And what is your approximate budget range and preferred area? ; User (3:30:00 PM): We are looking somewhere between 400k and 500k, ideally in the north side of the city',
   user_last_message_time: 1781052600,
   is_scheduled: false,
+  channel: 'whatsapp',
 };
 
 const notifierIncomingSample = {
@@ -99,6 +100,7 @@ const notifyerIncomingOutgoingSample = {
     'A flattened readable version of the conversation history. Used by the AI as quick context without parsing the full last_messages array. User (3:25:00 PM): [Audio transcription]: Yes so basically we need at least two bedrooms, my wife prefers three, and we really need a garage because we have a big dog. We are hoping to close before September if possible. ; Bot (3:28:00 PM): Great Carlos! Based on your budget and preferences, I have flagged 3 matching listings on the north side. A property specialist will reach out before 6pm today. ; User (3:30:00 PM): We are looking somewhere between 400k and 500k, ideally in the north side of the city',
   user_last_message_time: 1781052600,
   is_scheduled: false,
+  channel: 'whatsapp',
 };
 
 const samplesByCredentialType = {
@@ -131,6 +133,25 @@ const triggerOutputFields = [
   { key: 'bot_last_message_time', label: 'Bot Last Message Time', type: 'integer' },
   { key: 'conversation_paragraph', label: 'Conversation Paragraph', type: 'string' },
   { key: 'user_last_message_time', label: 'User Last Message Time', type: 'integer' },
+  // Sent on every Whatsable delivery. "whatsapp" for a WhatsApp message.
+  { key: 'channel', label: 'Channel', type: 'string' },
+  // Outgoing deliveries only (a webhook with Outgoing messages turned on), so the incoming
+  // samples leave them out: "WhatsApp App", "AI" or "Notifyer", and false only for "AI".
+  { key: 'send_by', label: 'Send By', type: 'string' },
+  { key: 'was_message_by_human', label: 'Was Message by Human', type: 'boolean' },
+  // Incoming deliveries only, and only when present: the Click-to-WhatsApp ad the contact
+  // came from (Meta's referral object, as Meta sends it) ...
+  { key: 'referral__source_url', label: 'Referral Source URL', type: 'string' },
+  { key: 'referral__source_id', label: 'Referral Source ID', type: 'string' },
+  { key: 'referral__source_type', label: 'Referral Source Type', type: 'string' },
+  { key: 'referral__headline', label: 'Referral Headline', type: 'string' },
+  { key: 'referral__body', label: 'Referral Body', type: 'string' },
+  { key: 'referral__ctwa_clid', label: 'Referral Click ID', type: 'string' },
+  // ... and the button the contact tapped.
+  { key: 'button_reply__id', label: 'Button Reply ID', type: 'string' },
+  { key: 'button_reply__title', label: 'Button Reply Title', type: 'string' },
+  { key: 'button_reply__message_id', label: 'Button Reply Message ID', type: 'string' },
+  { key: 'button_reply__whatsapp_message_id', label: 'Button Reply WhatsApp Message ID', type: 'string' },
 ];
 
 const getWebhookPayload = (bundle) => {
@@ -145,9 +166,9 @@ const DEFAULT_CREDENTIAL_TYPE = 'notifyer';
 
 const credentialTypeChoices = {
   notifyer: 'Notifyer System Incoming Message',
-  notifyerSystemAll: 'Notifyer System Incoming & Outgoing Message',
-  whatsableTrigger: 'WhatsAble Incoming Message',
-  notifier: 'Notifier Incoming Message',
+  notifyerSystemAll: 'Notifyer System Incoming Message (no team-reply pause, incoming only)',
+  whatsableTrigger: 'WhatsAble Incoming Message (old WhatsAble product)',
+  notifier: 'Notifier Incoming Message (old Notifier product)',
 };
 
 const registerWebhook = async (z, bundle) => {
@@ -236,7 +257,7 @@ module.exports = {
   display: {
     label: 'New Incoming or Outgoing WhatsApp Message',
     description:
-      'When you receive or send a WhatsApp message. You can choose to only trigger this when you send or receive a message, or both.',
+      "Triggers when a contact sends a WhatsApp message to your number. To also receive the messages you send, turn on Outgoing messages for this trigger's webhook in Whatsable under Settings → Webhooks.",
     hidden: false,
   },
   operation: {
@@ -255,7 +276,7 @@ module.exports = {
         default: DEFAULT_CREDENTIAL_TYPE,
         required: true,
         helpText:
-          'Choose which WhatsAble API to use for this trigger. If you\'re not sure which one you should use contact team@whatsable.app',
+          'Keep Notifyer System Incoming Message for a Whatsable API key. The other options are for older products. Not sure? Write to team@whatsable.app.',
       },
     ],
     type: 'hook',

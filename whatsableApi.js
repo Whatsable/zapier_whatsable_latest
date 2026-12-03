@@ -457,10 +457,8 @@ const normalizeLabels = (response) => {
 };
 
 const getLabels = async (z, bundle) => {
-  const labelUrls = [
-    'https://api.insightssystem.com/api:5kFCwVpE/labels/get_labels',
-    `${BASE_URLS.NOTIFYER}/n8n/label`,
-  ];
+  // api:5kFCwVpE/labels/get_labels used to be tried first; it answers 410 Gone now.
+  const labelUrls = [`${BASE_URLS.NOTIFYER}/n8n/label`];
 
   try {
     for (const url of labelUrls) {
@@ -507,7 +505,9 @@ const buildUpdateContactLabelsPayload = (labels, selectedRemoveLabels) => {
   const removeLabels = parseList(selectedRemoveLabels);
 
   if (removeLabels.includes('__REMOVE_ALL__')) {
-    return { labels: [], selected_labels: ['__REMOVE_ALL__'] };
+    // Whatsable clears every label first and then applies `labels`, so the labels
+    // to add still go with Remove All.
+    return { labels: addLabels, selected_labels: ['__REMOVE_ALL__'] };
   }
 
   return {
