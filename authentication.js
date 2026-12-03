@@ -16,7 +16,7 @@ module.exports = {
       label: 'API Key',
       required: true,
       helpText:
-        'Paste your API key from [notifyer.whatsable.app](https://notifyer.whatsable.app/api-key).',
+        'Paste your Whatsable API key. Create one in Whatsable under Settings → API keys (https://console.whatsable.app/settings/api-keys).',
     },
   ],
 
@@ -24,5 +24,5 @@ module.exports = {
   // are valid. We'll execute this method whenever a user connects their account for
   // the first time.
   test,
-  connectionLabel: 'WhatsAble {{ bundle.inputData.product }} API Key',
+  connectionLabel: 'Whatsable API Key',
 };
