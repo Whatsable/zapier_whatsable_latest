@@ -16,7 +16,7 @@ module.exports = {
       label: 'API Key',
       required: true,
       helpText:
-        'Paste your Whatsable API key. Create one in Whatsable under Settings → API keys (https://console.whatsable.app/settings/api-keys).',
+        'Paste your Whatsable API key. Create one in Whatsable under API keys in the sidebar (https://console.whatsable.app/settings/api-keys).',
     },
   ],
 
