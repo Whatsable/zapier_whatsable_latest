@@ -457,10 +457,8 @@ const normalizeLabels = (response) => {
 };
 
 const getLabels = async (z, bundle) => {
-  const labelUrls = [
-    'https://api.insightssystem.com/api:5kFCwVpE/labels/get_labels',
-    `${BASE_URLS.NOTIFYER}/n8n/label`,
-  ];
+  // api:5kFCwVpE/labels/get_labels used to be tried first; it answers 410 Gone now.
+  const labelUrls = [`${BASE_URLS.NOTIFYER}/n8n/label`];
 
   try {
     for (const url of labelUrls) {
