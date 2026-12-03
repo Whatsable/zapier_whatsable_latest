@@ -507,7 +507,9 @@ const buildUpdateContactLabelsPayload = (labels, selectedRemoveLabels) => {
   const removeLabels = parseList(selectedRemoveLabels);
 
   if (removeLabels.includes('__REMOVE_ALL__')) {
-    return { labels: [], selected_labels: ['__REMOVE_ALL__'] };
+    // Whatsable clears every label first and then applies `labels`, so the labels
+    // to add still go with Remove All.
+    return { labels: addLabels, selected_labels: ['__REMOVE_ALL__'] };
   }
 
   return {

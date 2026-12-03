@@ -324,7 +324,8 @@ const updateContactFields = () => [
     dynamic: 'fetchNotifyerRemoveContactLabels.id.name',
     list: true,
     required: false,
-    helpText: 'Label names to remove from this contact. Use "Remove All" to clear all labels.',
+    helpText:
+      'Label names to remove from this contact. Use "Remove All" to clear all labels; the labels to add above are applied after the clear.',
   },
 ];
 
