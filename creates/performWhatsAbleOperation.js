@@ -34,6 +34,48 @@ const defaultActionOutputFields = [
   { key: 'message', label: 'Message', type: 'string' },
 ];
 
+// What Whatsable answers on zapier/messages/template/send and
+// zapier/messages/non-template/send when the message is sent now.
+const sendMessageSample = {
+  success: true,
+  message_id: 'wamid.HBgLMTQxNTU1NTAxODcVAgARGBI1QjNGNEQ2RTdBOEI5QzBEMUUA',
+  whatsapp_response_info: {
+    messaging_product: 'whatsapp',
+    contacts: [{ input: '14155550187', wa_id: '14155550187' }],
+    messages: [{ id: 'wamid.HBgLMTQxNTU1NTAxODcVAgARGBI1QjNGNEQ2RTdBOEI5QzBEMUUA' }],
+  },
+};
+
+const sendMessageOutputFields = [
+  { key: 'success', label: 'Success', type: 'boolean' },
+  { key: 'message_id', label: 'Message ID', type: 'string' },
+  { key: 'whatsapp_response_info__messaging_product', label: 'WhatsApp Response Messaging Product', type: 'string' },
+  { key: 'whatsapp_response_info__contacts[]input', label: 'WhatsApp Response Contact Input', type: 'string' },
+  { key: 'whatsapp_response_info__contacts[]wa_id', label: 'WhatsApp Response Contact WhatsApp ID', type: 'string' },
+  { key: 'whatsapp_response_info__messages[]id', label: 'WhatsApp Response Message ID', type: 'string' },
+];
+
+// What Whatsable answers on the same paths when the message is scheduled: it queues the
+// message and echoes the two schedule fields back. There is no message ID yet.
+const scheduleMessageSample = {
+  success: true,
+  message: 'Message scheduled successfully',
+  schedule_datetime_date: '2026-10-27 19:30',
+  time_zone: 'Europe/Berlin',
+};
+
+const scheduleMessageOutputFields = [
+  { key: 'success', label: 'Success', type: 'boolean' },
+  { key: 'message', label: 'Message', type: 'string' },
+  { key: 'schedule_datetime_date', label: 'Scheduled Date and Time', type: 'string' },
+  { key: 'time_zone', label: 'Timezone', type: 'string' },
+];
+
+// zapier/recipient/details/update answers `{ success: true }` and nothing else.
+const updateContactSample = { success: true };
+
+const updateContactOutputFields = [{ key: 'success', label: 'Success', type: 'boolean' }];
+
 const SEND_CONFIGURATION_CHOICES = {
   sendNotifyerTemplate: 'Send WhatsApp Template (to start conversation)',
   sendNonTemplateMessage: 'Send a non-template message (person must write to you first)',
@@ -56,8 +98,7 @@ const configurationField = (choices) => ({
 
 const messageStatusSample = {
   phone_number: 971568381668,
-  system_user:
-    'In order to maintain a healthy ecosystem engagement, the message failed to be delivered.. Error code is 131049',
+  system_user: 'Maria Lopez',
   message_id: 'wamid.HBgMOTcxNTY4MzgxNjY4FQIAERgSNDg0QkYxMTg3NjIxRTlGQzhDAA==',
   delivered_time: null,
   read_time: null,
@@ -156,7 +197,7 @@ const timezoneField = (key, helpText) => ({
   required: true,
   helpText:
     helpText ||
-    'Required. Choose the timezone for the scheduled date and time above (e.g. Europe/Berlin). This is sent to WhatsAble as time_zone.',
+    'Required. Choose the timezone for the scheduled date and time above, for example Europe/Berlin or UTC. It is sent to Whatsable as time_zone.',
 });
 
 const appendNotifyerScheduleFields = (fields, bundle) => {
@@ -230,11 +271,12 @@ const appendNotifyerScheduleFields = (fields, bundle) => {
     },
     {
       key: 'notifyerConditionTwoLabels',
-      label: 'Label Names or IDs',
+      label: 'Labels to check',
       type: 'string',
       dynamic: 'fetchNotifyerLabels.id.name',
       list: true,
       required: false,
+      helpText: 'The labels the Label Status condition checks when the message is due.',
     }
   );
 };
@@ -273,8 +315,11 @@ const notifyerTemplateFields = async (z, bundle, isSchedule) => {
   }
 
   fields.push(...templateVariableFields.filter((field) => field.key !== 'template_info'));
+  if (!isSchedule) {
+    // Not offered on a scheduled message: Whatsable does not save a note with it.
+    fields.push(textField('templateNote', 'Note', NOTE_FIELD_HELP_TEXT, false));
+  }
   fields.push(
-    textField('templateNote', 'Note', NOTE_FIELD_HELP_TEXT, false),
     {
       key: 'templateLabels',
       label: 'Label Names or IDs',
@@ -408,9 +453,10 @@ const nonTemplateFields = (bundle, isSchedule = false) => {
     helpText: 'Labels to attach to the conversation with this person.',
   });
 
-  fields.push(
-    textField('nonTemplateNote', 'Note', NOTE_FIELD_HELP_TEXT, false)
-  );
+  if (!isSchedule) {
+    // Not offered on a scheduled message: Whatsable does not save a note with it.
+    fields.push(textField('nonTemplateNote', 'Note', NOTE_FIELD_HELP_TEXT, false));
+  }
 
   if (isSchedule) {
     appendNotifyerScheduleFields(fields, bundle);
@@ -469,7 +515,7 @@ const scheduleFollowUpMessageFields = async (z, bundle) => {
   const validation = await validateApiKey(z, bundle);
 
   if (validation.product !== 'notifyer') {
-    throw new z.errors.Error('Schedule a follow-up Message is only available for Notifyer System API keys.', 'Error');
+    throw new z.errors.Error('Schedule a Follow-Up Message works only with a Whatsable API key.', 'Error');
   }
 
   const fields = [configurationField(SCHEDULE_CONFIGURATION_CHOICES)];
@@ -488,7 +534,10 @@ const sendGroupMessageFields = async (z, bundle) => {
   const validation = await validateApiKey(z, bundle);
 
   if (validation.product !== 'whatsable') {
-    throw new z.errors.Error('Send WhatsApp message to a group is only available for WhatsAble API keys.', 'Error');
+    throw new z.errors.Error(
+      'Send WhatsApp Message to a Group (Beta) works only with a WhatsAble groups API key, not with a Whatsable inbox key.',
+      'Error'
+    );
   }
 
   return groupMessageFields();
@@ -498,7 +547,7 @@ const updateContactActionFields = async (z, bundle) => {
   const validation = await validateApiKey(z, bundle);
 
   if (validation.product !== 'notifyer') {
-    throw new z.errors.Error('Update a Contact is only available for Notifyer System API keys.', 'Error');
+    throw new z.errors.Error('Update a Contact works only with a Whatsable API key.', 'Error');
   }
 
   return updateContactFields();
@@ -710,6 +759,8 @@ const sendWhatsAppMessage = buildActionCreate({
     'Send WhatsApp Messages using the official WhatsApp API. You can add labels to a WhatsApp conversation and also write notes about the lead that will appear in WhatsAble\'s chat interface.',
   operation: 'sendWhatsAppMessage',
   getInputFields: sendWhatsAppMessageFields,
+  sample: sendMessageSample,
+  outputFields: sendMessageOutputFields,
 });
 
 const scheduleFollowUpMessage = buildActionCreate({
@@ -720,6 +771,8 @@ const scheduleFollowUpMessage = buildActionCreate({
     'Schedule a follow-up to get sent later and add conditions so it only gets sent if the lead did not reply to you.',
   operation: 'scheduleWhatsAppMessage',
   getInputFields: scheduleFollowUpMessageFields,
+  sample: scheduleMessageSample,
+  outputFields: scheduleMessageOutputFields,
 });
 
 const sendWhatsAppMessageToGroup = buildActionCreate({
@@ -727,7 +780,7 @@ const sendWhatsAppMessageToGroup = buildActionCreate({
   noun: 'Group Message',
   label: 'Send WhatsApp Message to a Group (Beta)',
   description:
-    'Send a WhatsApp message to a group. This is not with the official API and is a separate offering.',
+    'Send a message to a WhatsApp group. It uses the separate WhatsAble groups product, not the official WhatsApp Business API, and does not work with a Whatsable inbox API key.',
   operation: 'sendWhatsAppMessageToGroup',
   getInputFields: sendGroupMessageFields,
 });
@@ -737,9 +790,11 @@ const updateContact = buildActionCreate({
   noun: 'Contact',
   label: 'Update a Contact',
   description:
-    'Assign conversation to someone in your team, Add information in the notes, add/remove labels. Simply put the phone number and what information you want to change. This appears in the chat interface of our system.',
+    "Set a contact's display name and note, and add or remove labels. To assign the chat to a teammate, add their person label. Enter the phone number and the details to change. The changes appear in the Whatsable inbox.",
   operation: 'manageContact',
   getInputFields: updateContactActionFields,
+  sample: updateContactSample,
+  outputFields: updateContactOutputFields,
 });
 
 const getMessageDeliveryStatus = buildActionCreate({
@@ -747,7 +802,7 @@ const getMessageDeliveryStatus = buildActionCreate({
   noun: 'Message Status',
   label: 'Get Delivery Status of a Message',
   description:
-    'Check if the message was delivered or not.  Use this if you\'re not sure the number is correct and want to check if it was delivered and want to send a fallback email.',
+    'Check if the message was delivered or not. Use this if you\'re not sure the number is correct and want to check if it was delivered and want to send a fallback email.',
   operation: 'messageStatus',
   getInputFields: getMessageDeliveryStatusFields,
   sample: messageStatusSample,
